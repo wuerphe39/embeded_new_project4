@@ -1,0 +1,132 @@
+{% extends "analyzer/base.html" %}
+{% block title %}{{ result.playlist_name }} 분석 결과 — Moodify{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-12">
+
+  <!-- 로고 -->
+  <div class="text-center mb-8">
+    <a href="{% url 'analyze' %}" class="text-2xl font-black" style="color:#1DB954;">Moodify</a>
+  </div>
+
+  <!-- 플레이리스트 헤더 -->
+  <div class="flex items-center gap-4 mb-8 p-5 rounded-2xl bg-gray-900 border border-gray-800">
+    {% if result.playlist_cover_url %}
+    <img src="{{ result.playlist_cover_url }}" alt="{{ result.playlist_name }}"
+         class="w-20 h-20 rounded-xl object-cover flex-shrink-0">
+    {% else %}
+    <div class="w-20 h-20 rounded-xl bg-gray-800 flex items-center justify-center flex-shrink-0">
+      <span class="text-3xl">🎵</span>
+    </div>
+    {% endif %}
+    <div>
+      <p class="text-xs text-gray-500 mb-1">분석된 플레이리스트</p>
+      <h2 class="text-xl font-bold text-white">{{ result.playlist_name }}</h2>
+      <p class="text-sm text-gray-500 mt-1">{{ result.created_at|date:"Y년 n월 j일" }}</p>
+    </div>
+  </div>
+
+  <!-- 심리 리포트 (메인) -->
+  <div class="rounded-2xl p-8 mb-8 text-center" style="background: linear-gradient(135deg, #1a1a1a, #0f1f14); border: 1px solid #1DB954;">
+    <p class="text-xs font-bold mb-4 tracking-widest" style="color:#1DB954;">YOUR MUSIC PSYCHOLOGY</p>
+    <p class="text-2xl font-bold leading-relaxed text-white">{{ result.report_text }}</p>
+  </div>
+
+  <!-- 레이더 차트 -->
+  <div class="rounded-2xl p-6 mb-8 bg-gray-900 border border-gray-800">
+    <p class="text-xs text-gray-500 text-center mb-4 tracking-widest">AUDIO FEATURES</p>
+    <div class="max-w-xs mx-auto">
+      <canvas id="radarChart"></canvas>
+    </div>
+
+    <!-- 수치 바 -->
+    <div class="mt-6 space-y-3">
+      {% with features=result %}
+      <div>
+        <div class="flex justify-between text-xs text-gray-400 mb-1"><span>Valence (긍정)</span><span>{{ result.valence|floatformat:2 }}</span></div>
+        <div class="h-1.5 bg-gray-800 rounded-full"><div class="h-1.5 rounded-full" style="background:#1DB954; width:{{ result.valence|floatformat:0 }}0%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-gray-400 mb-1"><span>Energy (에너지)</span><span>{{ result.energy|floatformat:2 }}</span></div>
+        <div class="h-1.5 bg-gray-800 rounded-full"><div class="h-1.5 rounded-full" style="background:#1DB954; width:{{ result.energy|floatformat:0 }}0%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-gray-400 mb-1"><span>Danceability (댄스)</span><span>{{ result.danceability|floatformat:2 }}</span></div>
+        <div class="h-1.5 bg-gray-800 rounded-full"><div class="h-1.5 rounded-full" style="background:#1DB954; width:{{ result.danceability|floatformat:0 }}0%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-gray-400 mb-1"><span>Acousticness (어쿠스틱)</span><span>{{ result.acousticness|floatformat:2 }}</span></div>
+        <div class="h-1.5 bg-gray-800 rounded-full"><div class="h-1.5 rounded-full" style="background:#1DB954; width:{{ result.acousticness|floatformat:0 }}0%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-xs text-gray-400 mb-1"><span>Tempo (BPM, 정규화)</span><span>{{ result.tempo|floatformat:0 }} BPM</span></div>
+        <div class="h-1.5 bg-gray-800 rounded-full"><div class="h-1.5 rounded-full" style="background:#1DB954; width:{{ tempo_normalized|floatformat:0 }}0%"></div></div>
+      </div>
+      {% endwith %}
+    </div>
+  </div>
+
+  <!-- 공유 버튼 -->
+  <div class="text-center space-y-3">
+    <button id="copyBtn"
+            onclick="copyShareUrl()"
+            class="w-full py-4 rounded-xl font-bold text-black transition-all duration-200 hover:opacity-90 active:scale-95"
+            style="background:#1DB954;">
+      결과 공유하기
+    </button>
+    <a href="{% url 'analyze' %}"
+       class="block w-full py-3 rounded-xl font-bold text-gray-400 border border-gray-700 hover:border-gray-500 transition-colors text-sm">
+      다른 플레이리스트 분석하기
+    </a>
+  </div>
+
+</div>
+
+<script>
+  // 레이더 차트
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['Valence', 'Energy', 'Danceability', 'Acousticness', 'Tempo'],
+      datasets: [{
+        data: [
+          {{ result.valence|floatformat:3 }},
+          {{ result.energy|floatformat:3 }},
+          {{ result.danceability|floatformat:3 }},
+          {{ result.acousticness|floatformat:3 }},
+          {{ tempo_normalized }}
+        ],
+        backgroundColor: 'rgba(29, 185, 84, 0.2)',
+        borderColor: '#1DB954',
+        borderWidth: 2,
+        pointBackgroundColor: '#1DB954',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          min: 0, max: 1,
+          ticks: { display: false, stepSize: 0.25 },
+          grid: { color: 'rgba(255,255,255,0.08)' },
+          angleLines: { color: 'rgba(255,255,255,0.08)' },
+          pointLabels: { color: '#9ca3af', font: { size: 12 } }
+        }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // 클립보드 복사
+  function copyShareUrl() {
+    const url = "{{ share_url }}";
+    navigator.clipboard.writeText(url).then(() => {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '링크가 복사되었습니다!';
+      setTimeout(() => { btn.textContent = '결과 공유하기'; }, 2000);
+    });
+  }
+</script>
+{% endblock %}

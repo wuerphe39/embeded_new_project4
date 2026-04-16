@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip --version)",
+      "Bash(pip install *)",
+      "Bash(django-admin startproject *)",
+      "Bash(python manage.py startapp analyzer)",
+      "Bash(python manage.py check)",
+      "Bash(python manage.py migrate)",
+      "Bash(python manage.py makemigrations)",
+      "Bash(python -c ' *)",
+      "Bash(python -c \"from django.core.management.utils import get_random_secret_key; print\\(get_random_secret_key\\(\\)\\)\")"
+    ]
+  }
+}

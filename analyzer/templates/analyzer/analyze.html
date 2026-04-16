@@ -1,0 +1,50 @@
+{% extends "analyzer/base.html" %}
+{% block title %}플레이리스트 선택 — Moodify{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-12">
+
+  <!-- 헤더 -->
+  <div class="text-center mb-12">
+    <h1 class="text-4xl font-black mb-2" style="color:#1DB954;">Moodify</h1>
+    <p class="text-gray-400 text-lg">플레이리스트를 선택하면 당신의 심리를 분석해드립니다</p>
+  </div>
+
+  {% if error %}
+  <div class="mb-6 p-4 rounded-lg text-red-400 border border-red-800 bg-red-950 text-center">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- 플레이리스트 그리드 -->
+  <form method="post">
+    {% csrf_token %}
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+      {% for playlist in playlists %}
+      <button type="submit" name="playlist_id" value="{{ playlist.id }}"
+              class="group relative rounded-xl overflow-hidden border border-gray-800 hover:border-green-500 transition-all duration-200 text-left bg-gray-900 hover:bg-gray-800">
+        {% if playlist.cover_url %}
+        <img src="{{ playlist.cover_url }}" alt="{{ playlist.name }}" class="w-full aspect-square object-cover opacity-80 group-hover:opacity-100 transition-opacity">
+        {% else %}
+        <div class="w-full aspect-square bg-gray-800 flex items-center justify-center">
+          <span class="text-4xl">🎵</span>
+        </div>
+        {% endif %}
+        <div class="p-3">
+          <p class="font-bold text-sm truncate text-white">{{ playlist.name }}</p>
+          <p class="text-xs text-gray-500 mt-1">{{ playlist.track_count }}곡</p>
+        </div>
+      </button>
+      {% empty %}
+      <p class="col-span-3 text-center text-gray-500 py-12">플레이리스트가 없습니다.</p>
+      {% endfor %}
+    </div>
+  </form>
+
+  <!-- 로그아웃 -->
+  <div class="text-center mt-10">
+    <a href="{% url 'logout' %}" class="text-gray-600 hover:text-gray-400 text-sm transition-colors">로그아웃</a>
+  </div>
+
+</div>
+{% endblock %}
